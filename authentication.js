@@ -38,7 +38,8 @@ app.post('/register',async (req,res)=> {
             id:Date.now(),
             name,
             email,
-            password:hashPassword
+            password:hashPassword,
+            role: "user"
         }
 
         users.push(newUser)
@@ -78,12 +79,13 @@ app.post('/login',async (req,res)=> {
         const token = jwt.sign(
             //Create a token containing this user's ID, sign it using my secret key, and make it expire in one hour.
             //it combines userid and jwt-secret to create a token
-            {id:user.id},
+            {id:user.id, role: user.role},
             //secret key used to sign the token
             JWT_SECRET,
             {expiresIn:"1h"}
         )
 
+        //accessing single cookie
         res.cookie("token", token, {
             httpOnly: true,
             // secure:process.env.NODE_ENV === 'production'
@@ -126,7 +128,8 @@ const authenicateToken = (req,res,next) => {
     // const token = authHeader && authHeader.split(" ")[1];
     // console.log(token)
 
-    const token = req.cookie.token;
+    //from all cookies taking out only token
+    const token = req.cookies.token;
     if(!token) {
         return res.status(401).json({
             message:"Access denied. Token required"
@@ -145,6 +148,74 @@ const authenicateToken = (req,res,next) => {
     })
 }
 
+const authorizeRole = (...allowedRoles) => {
+    return (req,res,next) => {
+        if(!allowedRoles.includes(req.user.role)) {
+            return res.status(403).json({
+                message:"Access denied! You don't have permission"
+            })
+        }
+        next()
+    }
+}
+
+app.get('/user/dashboard', authenicateToken, authorizeRole("user", "admin"), (req,res)=> {
+    const user = users.find(user=> user.id === req.user.id)
+
+    if(!user) {
+        return res.status(404).json({
+            message:"User not found"
+        })
+    }
+    res.json({
+        message:"Welcome to user dashboard",
+        user:req.user.name
+    })
+})
+
+app.get('/admin/dashboard', authenicateToken, authorizeRole("admin"), (req,res)=> {
+    const user = users.find(user=> user.id === req.user.id)
+
+    if(!user) {
+        return res.status(404).json({
+            message:"User not found"
+        })
+    }
+    res.json({
+        message:"welcome to admin",
+        user:req.user.name
+    })
+})
+
+app.get('/admin/users', authenicateToken, authorizeRole("admin"), (req,res) => {
+    const allUsers = users.map(user=> ({
+        id:user.id,
+        name:user.name,
+        email:user.email,
+        role:user.role
+    }))
+
+    res.json(allUsers)
+})
+
+app.delete('/admin/users/:id', (req, res) => {
+    
+})
+
+async function createAdmin() {
+    const hashedPassword = await bcrypt.hash(
+        "admin123",10
+    )
+
+    users.push({
+        id:1,
+        name:"Admin",
+        email:"admin@gmail.com",
+        password:hashedPassword,
+        role:"admin"
+    })
+}
+
 //Protected api
 app.get('/profile', authenicateToken, (req,res)=> {
     const user = users.find(user=> user.id === req.user.id)
@@ -158,10 +229,14 @@ app.get('/profile', authenicateToken, (req,res)=> {
     res.json({
         id:user.id,
         name:user.name,
-        email:user.email
+        email:user.email,
+        role:user.role
     })
 })
 
-app.listen(3000,()=> {
+
+
+app.listen(3000, async ()=> {
+    await createAdmin()
     console.log('App is listening at 3000')
 })

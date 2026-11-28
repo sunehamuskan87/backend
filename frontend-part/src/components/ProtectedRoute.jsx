@@ -23,6 +23,7 @@ useEffect(() => {
     try {
       const response = await axios.get('http://localhost:3000/profile', { withCredentials: true })
       console.log(response.data)
+      setIsAuthenticated(true)
     }
     catch (error) {
       console.error("Error fetching profile:", error)

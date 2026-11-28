@@ -157,18 +157,57 @@ import { Routes } from 'react-router-dom'
 import { Route } from 'react-router-dom'
 import Register from './pages/Register'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
+import Dashboard from './pages/dashboard'
 import ProtectedRoute from './components/ProtectedRoute'
+import Unauthorized from './pages/Unauthorized'
+import RoleBasedRoute from './components/RoleBasedRoute'
+import AdminDashboard from './pages/AdminDashboard'
+import UserDashboard from './pages/UserDashboard'
+import { useState } from 'react'
+import axios from 'axios'
+import { useEffect } from 'react'
 
 const App = () => {
+
+const [user,setUser] = useState(null)
+const [loading,setLoading] = useState(true)
+
+useEffect(()=>{
+  const getProfile = async()=>{
+      try {
+          const res = await axios.get('http://localhost:3000/profile',{
+              withCredentials:true  
+          }) 
+          console.log('Profile data:', res.data)   
+          setUser(res.data)
+      } catch (error) {
+          console.error('Error fetching profile:', error)
+      } finally {
+          setLoading(false)
+      }
+  }
+
+  getProfile()
+}, [])
+
+if(loading) { 
+  return <h2>Loading...</h2>
+}
+
   return (
     <Routes>
       <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<Dashboard />} />
-
+      <Route path="/unauthorized" element={<Unauthorized />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route element={<RoleBasedRoute allowedRoles={['admin']} user={user} />}>
+          <Route path="/admin" element={<AdminDashboard user={user}/>}  />
+        </Route>
+        <Route element={<RoleBasedRoute allowedRoles={['user']} user={user}/>}>
+          <Route path="/user" element={<UserDashboard user={user}/>}  />
+        </Route>  
+
       </Route>
     </Routes>
   )

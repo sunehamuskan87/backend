@@ -20,6 +20,7 @@ const Login = () => {
             })
             // localStorage.setItem("token",res.data.token)
             setMessage(res.data.message)
+            console.log(res.data.message)
             navigate('/dashboard')
         } catch (error) {
             console.log(error)

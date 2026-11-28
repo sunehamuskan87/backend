@@ -3,9 +3,10 @@ import { useState,useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
-const dashboard = () => {
+const Dashboard = () => {
     const [user,setUser] = useState(null)
     const navigate = useNavigate()
+
     useEffect(()=>{
         const getProfile = async()=>{
             try {
@@ -55,4 +56,4 @@ const dashboard = () => {
   )
 }
 
-export default dashboard
+export default Dashboard
