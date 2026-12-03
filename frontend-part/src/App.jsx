@@ -144,8 +144,6 @@
 //         ))}
 //       </div>
 
-      
-//       {/* when edit button is clicked, calls handleEdit, which takes student as parameter  */}
 //     </div>
 //   )
 // }

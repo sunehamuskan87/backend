@@ -3,11 +3,11 @@ const app = express()
 const cors = require('cors')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const cookie = require('cookie-parser')
 const cookieParser = require('cookie-parser')
 
 app.use(cors({
-  origin: 'http://localhost:5173', credentials: true
+  origin: 'http://localhost:5173',
+  credentials:true
 }));
 
 app.use(express.json())
@@ -27,7 +27,6 @@ app.post('/register',async (req,res)=> {
         }
         const existingUser = users.find(user=> user.email === email)
         if(existingUser) {
-            //409 -conflict
             return res.status(409).json({
                 message:"Email already registered"
             })
@@ -39,7 +38,7 @@ app.post('/register',async (req,res)=> {
             name,
             email,
             password:hashPassword,
-            role: "user"
+            role:"user"
         }
 
         users.push(newUser)
@@ -55,12 +54,11 @@ app.post('/register',async (req,res)=> {
     }
 })
 
-//Login route
 app.post('/login',async (req,res)=> {
     try{
         const {email,password} = req.body;
 
-        const user = users.find(user => user.email === email)
+        const user = users.find(user => user.email == email)
 
         if(!user) {
             return res.status(401).json({
@@ -75,29 +73,24 @@ app.post('/login',async (req,res)=> {
             }) 
         }
 
-        //Creating the JWT token using jwt.sign()
         const token = jwt.sign(
-            //Create a token containing this user's ID, sign it using my secret key, and make it expire in one hour.
-            //it combines userid and jwt-secret to create a token
-            {id:user.id, role: user.role},
-            //secret key used to sign the token
+            {id:user.id,
+            role:user.role
+            },
             JWT_SECRET,
             {expiresIn:"1h"}
         )
 
-        //accessing single cookie
         res.cookie("token", token, {
-            httpOnly: true,
-            // secure:process.env.NODE_ENV === 'production'
-            sameSite: "lax",
+            httpOnly:true,
+            // secure:process.env.NODE_ENV === 'production',
+            sameSite:"lax",
             path:"/",
             maxAge:60*60*1000
-        })
 
+        })
         res.json({
             message:"Login succesful",
-            //Sending the token to the frontend
-            // token
         })
 
     }catch(err) {
@@ -107,17 +100,16 @@ app.post('/login',async (req,res)=> {
     }
 })
 
-//logout
-app.post('/logout', (req, res) => {
+app.post('/logout', (req,res)=> {
     res.clearCookie("token", {
-        httpOnly: true,
-        // secure: process.env.NODE_ENV === 'production'
-        sameSite: "lax",
-        path: "/"
+        httpOnly:true,
+        // secure:process.env.NODE_ENV === 'production',
+        sameSite:"lax",
+        path:"/"
     })
 
     res.json({
-        message: "Logged Out successfully"
+        message:"Logged out successfully"
     })
 })
 
@@ -128,8 +120,8 @@ const authenicateToken = (req,res,next) => {
     // const token = authHeader && authHeader.split(" ")[1];
     // console.log(token)
 
-    //from all cookies taking out only token
     const token = req.cookies.token;
+
     if(!token) {
         return res.status(401).json({
             message:"Access denied. Token required"
@@ -155,6 +147,7 @@ const authorizeRole = (...allowedRoles) => {
                 message:"Access denied! You don't have permission"
             })
         }
+
         next()
     }
 }
@@ -198,8 +191,59 @@ app.get('/admin/users', authenicateToken, authorizeRole("admin"), (req,res) => {
     res.json(allUsers)
 })
 
-app.delete('/admin/users/:id', (req, res) => {
-    
+app.delete('/admin/users/:id', authenicateToken, authorizeRole("admin"), (req,res) => {
+    const userId = Number(req.params.id)
+
+    if(userId === req.user.id) {
+        return res.status(400).json({
+            message:"You cannot delete your own account"
+        })
+    }
+
+    //to check if user exists or not. some return true or false
+    const userExists = users.some(user=> user.id === userId)
+    if(!userExists) {
+        return res.status(404).json({
+            message:"User not found"
+        })
+    }
+
+    users = users.filter(user=> user.id !== userId)
+
+    res.json({
+        message:"User deleted successfully"
+    })
+})
+
+app.patch('/admin/users/:id/role', authenicateToken, authorizeRole("admin"), (req,res) => {
+    const userId = Number(req.params.id)
+    const {role} = req.body
+
+    if(userId === req.user.id) {
+        return res.status(400).json({
+            message:"you cannot change your own role"
+        })
+    }
+
+    const user = users.find(user=>user.id===userId)
+
+    if(!user) {
+        return res.status(404).json({
+            message:"User not found"
+        })
+    }
+
+    user.role = role;
+
+    res.json({
+        message:"User role updated successfully",
+        user: {
+            id:user.id,
+            name:user.name,
+            email:user.email,
+            role:user.role
+        }
+    })
 })
 
 async function createAdmin() {
@@ -215,6 +259,7 @@ async function createAdmin() {
         role:"admin"
     })
 }
+
 
 //Protected api
 app.get('/profile', authenicateToken, (req,res)=> {
@@ -234,9 +279,7 @@ app.get('/profile', authenicateToken, (req,res)=> {
     })
 })
 
-
-
-app.listen(3000, async ()=> {
+app.listen(3000,async ()=> {
     await createAdmin()
     console.log('App is listening at 3000')
 })
