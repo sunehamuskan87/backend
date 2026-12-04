@@ -1,6 +1,8 @@
-const mysql = require('mysql2');
-//connect dotenv as we have kept db details there and import its details
-require('dotenv').config();
+import mysql from 'mysql2'
+import dotenv from 'dotenv'
+
+//reads the values from env file and makes them available through process.env
+dotenv.config();
 
 const db = mysql.createPool({
     host:process.env.DB_HOST,
