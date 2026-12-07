@@ -49,7 +49,7 @@ router.get('/:id', async (req, res) => {
         const {id} = req.params;
         // const sql = `
         //     SELECT * FROM students
-        //     WHERE id = ?, [id]
+        //     WHERE id = ?
         // `
         const [student] = await db_connection.execute(`SELECT * FROM students
             WHERE id = ? ` , [id]);
