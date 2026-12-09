@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useState } from 'react'
 import axios from 'axios'
 
-const API_URL = 'http://localhost:3001/api/employees'
+const API_URL = 'http://localhost:3001/api'
 const App = () => {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +20,7 @@ const App = () => {
         try {
           setLoading(true);
           setError('');
-          const response = await axios.get(API_URL);
+          const response = await axios.get(`${API_URL}/admin/employees`);
           console.log(response.data);
           setEmployees(response.data.employees);
         }
@@ -50,7 +50,7 @@ const App = () => {
     e.preventDefault();
     if(existingId){
       try {
-        const response = await axios.put(`${API_URL}/${existingId}`, { name: formData.name, salary: formData.salary, department: formData.department, city: formData.city })
+        const response = await axios.put(`${API_URL}/employees/${existingId}`, { name: formData.name, salary: formData.salary, department: formData.department, city: formData.city })
         console.log(response.data);
         alert(response.data.message)
       }
@@ -71,7 +71,7 @@ const App = () => {
       return
     }
     try{
-      const response = await axios.post(API_URL, {name: formData.name, salary: formData.salary, department: formData.department, city: formData.city})
+      const response = await axios.post(`${API_URL}/employees`, {name: formData.name, salary: formData.salary, department: formData.department, city: formData.city})
       console.log(response.data);
       setFormData({
         name: "",
@@ -99,7 +99,7 @@ const App = () => {
 
   async function handleDelete(id) {
     try{
-      const response = await axios.delete(`${API_URL}/${id}`)
+      const response = await axios.delete(`${API_URL}/employees/${id}`)
       console.log(response.data)
       alert(response.data.message)
       await fetchEmployees();
